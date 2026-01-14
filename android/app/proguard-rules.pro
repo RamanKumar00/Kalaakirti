@@ -23,3 +23,15 @@
     java.lang.Object writeReplace();
     java.lang.Object readResolve();
 }
+
+# Flutter Deferred Components / Play Store Split Checks
+# These classes are referenced by Flutter for deferred components but might not be present
+# if you aren't using the Play Core library explicitly.
+-dontwarn io.flutter.embedding.engine.deferredcomponents.**
+-dontwarn com.google.android.play.core.splitcompat.**
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**
+-keep class com.google.android.play.core.splitcompat.** { *; }
+-keep class com.google.android.play.core.splitinstall.** { *; }
+-keep class com.google.android.play.core.tasks.** { *; }
+
