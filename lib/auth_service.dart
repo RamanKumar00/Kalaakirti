@@ -10,8 +10,38 @@ class AuthService {
   // Get current user
   static User? get currentUser => _client.auth.currentUser;
 
-  // Check if user is logged in
-  static bool get isLoggedIn => _client.auth.currentUser != null;
+  // Get current session
+  static Session? get currentSession => _client.auth.currentSession;
+
+  // Check if user is logged in (has valid session)
+  static bool get isLoggedIn => 
+      _client.auth.currentUser != null && 
+      _client.auth.currentSession != null;
+
+  // Check if session is valid and not expired
+  static bool get hasValidSession {
+    final session = _client.auth.currentSession;
+    if (session == null) return false;
+    
+    // Check if token is expired
+    final expiresAt = session.expiresAt;
+    if (expiresAt != null) {
+      final expiryDate = DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000);
+      return DateTime.now().isBefore(expiryDate);
+    }
+    return true;
+  }
+
+  // Debug method to print current auth state
+  static void debugAuthState() {
+    debugPrint('=== Auth State Debug ===');
+    debugPrint('Current User: ${currentUser?.email ?? "null"}');
+    debugPrint('User ID: ${currentUser?.id ?? "null"}');
+    debugPrint('Session: ${currentSession != null ? "exists" : "null"}');
+    debugPrint('Is Logged In: $isLoggedIn');
+    debugPrint('Has Valid Session: $hasValidSession');
+    debugPrint('========================');
+  }
 
   // Initialize Supabase
   static Future<void> initialize({
@@ -38,14 +68,34 @@ class AuthService {
       );
 
       if (response.user != null) {
+        // Check if email confirmation is required
+        // If session is null but user exists, email confirmation is pending
+        if (response.session == null) {
+          // User created but needs email confirmation
+          return AuthResult(
+            success: true, 
+            user: response.user,
+            needsEmailConfirmation: true,
+          );
+        }
         return AuthResult(success: true, user: response.user);
       } else {
-        return AuthResult(success: false, error: 'Sign up failed');
+        return AuthResult(success: false, error: 'Sign up failed. Please try again.');
       }
     } on AuthException catch (e) {
-      return AuthResult(success: false, error: e.message);
+      // Provide more user-friendly error messages
+      String errorMessage = e.message;
+      if (e.message.contains('User already registered')) {
+        errorMessage = 'An account with this email already exists. Please sign in instead.';
+      } else if (e.message.contains('Password')) {
+        errorMessage = 'Password must be at least 6 characters long.';
+      } else if (e.message.contains('Email')) {
+        errorMessage = 'Please enter a valid email address.';
+      }
+      return AuthResult(success: false, error: errorMessage);
     } catch (e) {
-      return AuthResult(success: false, error: 'An unexpected error occurred');
+      debugPrint('SignUp error: $e');
+      return AuthResult(success: false, error: 'An unexpected error occurred. Please check your internet connection.');
     }
   }
 
@@ -60,15 +110,28 @@ class AuthService {
         password: password,
       );
 
-      if (response.user != null) {
+      if (response.user != null && response.session != null) {
         return AuthResult(success: true, user: response.user);
       } else {
-        return AuthResult(success: false, error: 'Sign in failed');
+        return AuthResult(success: false, error: 'Sign in failed. Please check your credentials.');
       }
     } on AuthException catch (e) {
-      return AuthResult(success: false, error: e.message);
+      // Provide more user-friendly error messages
+      String errorMessage = e.message;
+      if (e.message.contains('Invalid login credentials')) {
+        errorMessage = 'Invalid email or password. Please try again.';
+      } else if (e.message.contains('Email not confirmed')) {
+        errorMessage = 'Please verify your email address before signing in.';
+      } else if (e.message.contains('Too many requests')) {
+        errorMessage = 'Too many login attempts. Please wait a moment and try again.';
+      } else if (e.message.contains('User not found')) {
+        errorMessage = 'No account found with this email. Please sign up first.';
+      }
+      debugPrint('SignIn AuthException: ${e.message}');
+      return AuthResult(success: false, error: errorMessage);
     } catch (e) {
-      return AuthResult(success: false, error: 'An unexpected error occurred');
+      debugPrint('SignIn error: $e');
+      return AuthResult(success: false, error: 'An unexpected error occurred. Please check your internet connection.');
     }
   }
 
@@ -134,10 +197,12 @@ class AuthResult {
   final bool success;
   final User? user;
   final String? error;
+  final bool needsEmailConfirmation;
 
   AuthResult({
     required this.success,
     this.user,
     this.error,
+    this.needsEmailConfirmation = false,
   });
 }

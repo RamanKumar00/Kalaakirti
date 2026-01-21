@@ -580,20 +580,131 @@ class _SignupScreenState extends State<SignupScreen>
     setState(() => _isLoading = false);
 
     if (result.success) {
-      Fluttertoast.showToast(
-        msg: "Account created successfully! 🎉",
-        backgroundColor: const Color(0xFF00FF88),
-        textColor: Colors.black,
-      );
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/home');
+      if (result.needsEmailConfirmation) {
+        // Email confirmation is required
+        Fluttertoast.showToast(
+          msg: "Account created! Please check your email to verify your account. 📧",
+          toastLength: Toast.LENGTH_LONG,
+          backgroundColor: const Color(0xFF6B4EE6),
+          textColor: Colors.white,
+        );
+        if (mounted) {
+          // Show a dialog explaining email verification
+          _showEmailVerificationDialog();
+        }
+      } else {
+        // No email confirmation needed, go directly to home
+        Fluttertoast.showToast(
+          msg: "Account created successfully! 🎉",
+          backgroundColor: const Color(0xFF00FF88),
+          textColor: Colors.black,
+        );
+        if (mounted) {
+          Navigator.pushReplacementNamed(context, '/home');
+        }
       }
     } else {
       Fluttertoast.showToast(
         msg: result.error ?? "Sign up failed",
+        toastLength: Toast.LENGTH_LONG,
         backgroundColor: Colors.redAccent,
       );
     }
+  }
+
+  void _showEmailVerificationDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1A2E),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.email_outlined, color: Color(0xFF6B4EE6), size: 28),
+            SizedBox(width: 12),
+            Text(
+              'Verify Your Email',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'We\'ve sent a verification link to your email address.',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.8),
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Please check your inbox and click the link to activate your account.',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.6),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: Colors.white.withOpacity(0.5), size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Don\'t forget to check your spam folder!',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.5),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context); // Close dialog
+              Navigator.pushReplacementNamed(context, '/login');
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF6B4EE6), Color(0xFF9B4DCA)],
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'Go to Login',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

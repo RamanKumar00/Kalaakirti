@@ -163,12 +163,15 @@ class _SplashScreenState extends State<SplashScreen>
 
     HapticFeedback.lightImpact();
 
-    // Check if user is already logged in (persistent session)
-    if (AuthService.isLoggedIn) {
-      // User is logged in, go to home
+    // Debug: Print current auth state
+    AuthService.debugAuthState();
+
+    // Check if user is already logged in with a valid session
+    if (AuthService.isLoggedIn && AuthService.hasValidSession) {
+      // User is logged in with valid session, go to home
       Navigator.pushReplacementNamed(context, '/home');
     } else {
-      // User not logged in, go to login
+      // User not logged in or session invalid, go to login
       Navigator.pushReplacementNamed(context, '/login');
     }
   }

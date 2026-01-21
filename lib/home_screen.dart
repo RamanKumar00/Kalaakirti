@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:ui';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -127,6 +128,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   List<Photo> images = [];
   int page = 1;
+  int _initialRandomPage = 1; // Random starting page for variety
   bool isLoading = false;
   bool hasError = false;
   bool _favoritesInitialized = false;
@@ -151,6 +153,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+
+    // Set random starting page (1-20) for variety each time app opens
+    _initialRandomPage = Random().nextInt(20) + 1;
+    page = _initialRandomPage;
 
     // Initialize favorites service
     _initFavorites();
@@ -742,9 +748,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _refreshWallpapers() async {
     HapticFeedback.mediumImpact();
     
+    // Generate new random starting page for fresh content
+    _initialRandomPage = Random().nextInt(20) + 1;
+    
     setState(() {
       images.clear();
-      page = 1;
+      page = _initialRandomPage;
       hasError = false;
     });
 

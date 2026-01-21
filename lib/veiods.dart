@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -69,6 +70,7 @@ class VideoPage extends StatefulWidget {
 class _VideoPageState extends State<VideoPage> with TickerProviderStateMixin {
   List<VideoItem> videos = [];
   int page = 1;
+  int _initialRandomPage = 1; // Random starting page for variety
   bool isLoading = false;
   bool hasError = false;
   final ScrollController _scrollController = ScrollController();
@@ -91,6 +93,11 @@ class _VideoPageState extends State<VideoPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    
+    // Set random starting page (1-15) for variety each time
+    _initialRandomPage = Random().nextInt(15) + 1;
+    page = _initialRandomPage;
+    
     _ambientController = AnimationController(
       duration: const Duration(seconds: 8),
       vsync: this,
@@ -163,9 +170,13 @@ class _VideoPageState extends State<VideoPage> with TickerProviderStateMixin {
 
   Future<void> _refreshVideos() async {
     HapticFeedback.mediumImpact();
+    
+    // Generate new random starting page for fresh content
+    _initialRandomPage = Random().nextInt(15) + 1;
+    
     setState(() {
       videos.clear();
-      page = 1;
+      page = _initialRandomPage;
     });
     await fetchVideos();
     Fluttertoast.showToast(
